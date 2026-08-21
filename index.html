@@ -3,720 +3,547 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tunicate Homologs Database</title>
+<meta name="description" content="Search tunicate orthogroups, explore phylogenetic trees, download pairwise BLAST results, and annotate gene sets across 14 tunicate species.">
+<title>Tunicate Homologs — Comparative Genomics Database</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css">
 <style>
-  :root {
-    --primary: #0d5b73;
-    --primary-light: #14919b;
-    --primary-dark: #073447;
-    --accent: #f4a261;
-    --bg: #f7fafc;
-    --card: #ffffff;
-    --border: #e2e8f0;
-    --text: #1a202c;
-    --text-muted: #718096;
-  }
+/* VISUAL SYSTEM
+   Type: editorial serif headings + clear humanist interface text.
+   Palette: warm paper, deep ocean, reef green, restrained coral.
+   Rhythm: 8px base unit; thin rules; compact functional panels.
+   Sections: eyebrow → title → scientific context → working surface.
+*/
+:root{
+  --ocean:#0b3036;--ocean-2:#164d55;--reef:#28746d;--reef-soft:#deebe7;
+  --coral:#b95f44;--coral-soft:#f3e1d9;--paper:#f6f5ef;--paper-2:#eceae2;
+  --surface:#fffefa;--ink:#17292c;--muted:#607276;--line:#d5ddd9;--line-2:#b8c7c2;
+  --success:#2f7a5a;--danger:#a8443a;--shadow:0 14px 42px rgba(11,48,54,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{min-height:100%;font-family:Aptos,"Segoe UI Variable","Trebuchet MS",sans-serif;background:var(--paper);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit}button{touch-action:manipulation}
+.container{width:min(1240px,calc(100% - 40px));margin:0 auto}
+.skip-link{position:fixed;left:16px;top:-64px;z-index:1000;background:#fff;color:var(--ocean);padding:10px 14px;border:1px solid var(--line-2)}
+.skip-link:focus{top:12px}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Header */
+header{position:sticky;top:0;z-index:100;background:rgba(246,245,239,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.header-inner{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-icon{width:42px;height:42px;display:grid;place-items:center;color:#fff;background:var(--ocean);border-radius:50%;font-size:1.05rem}
+.brand h1{font-family:Cambria,Georgia,serif;font-size:1.22rem;line-height:1.1;color:var(--ocean)}
+.brand p{margin-top:4px;color:var(--muted);font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.13em}
+nav{display:flex;gap:3px}
+nav button{min-height:44px;padding:0 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font-size:.81rem;font-weight:750}
+nav button i{margin-right:6px;color:var(--reef)}
+nav button:hover{color:var(--ocean);border-bottom-color:var(--line-2)}
+nav button.active{color:var(--ocean);border-bottom-color:var(--coral)}
 
-  body {
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.6;
-  }
+/* Shared */
+.section{display:none;padding:54px 0 72px}.section.active{display:block;animation:section-in .2s ease-out}
+@keyframes section-in{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,420px);gap:32px;align-items:end;margin-bottom:28px}
+.eyebrow{margin-bottom:8px;color:var(--coral);font-size:.7rem;font-weight:850;text-transform:uppercase;letter-spacing:.17em}
+.section-title{font-family:Cambria,Georgia,serif;font-size:clamp(1.85rem,3vw,2.55rem);line-height:1.08;letter-spacing:-.025em;color:var(--ocean)}
+.section-title i{display:none}.section-lede{color:var(--muted);font-size:.93rem;max-width:55ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:24px;box-shadow:0 5px 18px rgba(11,48,54,.05);margin-bottom:20px}
 
-  /* Header */
-  .header {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
-    color: white;
-    padding: 14px 28px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    position: sticky; top: 0; z-index: 100;
-  }
-  .header-inner {
-    max-width: 1280px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .header h1 {
-    font-size: 1.3rem; font-weight: 700;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .header h1 i { font-size: 1.5rem; color: var(--accent); }
-  .header .subtitle { font-size: 0.8rem; opacity: 0.85; margin-top: 2px; }
-  .header-nav { display: flex; gap: 6px; }
-  .nav-btn {
-    background: rgba(255,255,255,0.15);
-    color: white; border: none;
-    padding: 8px 16px; border-radius: 8px;
-    cursor: pointer; font-size: 0.9rem;
-    display: flex; align-items: center; gap: 6px;
-    transition: background 0.2s;
-  }
-  .nav-btn:hover, .nav-btn.active {
-    background: rgba(255,255,255,0.28);
-  }
+/* Home */
+#home{padding-top:0}
+.hero{position:relative;overflow:hidden;background:var(--ocean);color:#fff;border-bottom:1px solid var(--ocean-2);padding:68px 0 56px}
+.hero::after{content:"";position:absolute;right:-90px;top:-190px;width:430px;height:430px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 70px rgba(255,255,255,.025),0 0 0 140px rgba(255,255,255,.018)}
+.hero-layout{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,.85fr);gap:64px;align-items:end}
+.hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:18px;color:#a7d1cb;font-size:.71rem;font-weight:850;text-transform:uppercase;letter-spacing:.17em}
+.hero-kicker::before{content:"";width:26px;height:1px;background:var(--coral)}
+.hero h2{font-family:Cambria,Georgia,serif;font-size:clamp(2.4rem,5vw,4.65rem);line-height:.98;letter-spacing:-.045em;max-width:900px}
+.hero p{margin-top:22px;color:#bfd0d0;max-width:68ch;font-size:1rem}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.hero-button{min-height:46px;padding:0 18px;border:1px solid rgba(255,255,255,.32);border-radius:3px;background:transparent;color:#fff;cursor:pointer;font-size:.81rem;font-weight:800}
+.hero-button.primary{background:#fff;border-color:#fff;color:var(--ocean)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.18);border-left:1px solid rgba(255,255,255,.18)}
+.stat{min-height:110px;padding:18px 16px;display:flex;flex-direction:column;justify-content:flex-end;border-right:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}
+.stat:last-child:nth-child(odd){grid-column:span 2}.stat-num{font-family:Cambria,Georgia,serif;font-size:2rem;line-height:1}
+.stat-label{margin-top:7px;color:#9fb9b9;font-size:.64rem;font-weight:850;text-transform:uppercase;letter-spacing:.12em}
+.home-content{padding-top:40px}
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.feature-card{position:relative;min-height:238px;padding:26px;background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;transition:.15s}
+.feature-card:hover,.feature-card:focus{outline:0;background:var(--ocean);color:#fff}
+.feature-card:hover p,.feature-card:focus p,.feature-card:hover .feature-index,.feature-card:focus .feature-index{color:#bcd0d0}
+.feature-icon{font-size:1.2rem;color:var(--coral);margin-bottom:42px}.feature-card h3{font-family:Cambria,Georgia,serif;font-size:1.4rem;line-height:1.15;margin-bottom:10px}
+.feature-card p{color:var(--muted);font-size:.87rem}.feature-index{position:absolute;right:20px;top:18px;color:#95a8a6;font-size:.67rem;font-weight:850;letter-spacing:.13em}
 
-  /* Container */
-  .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+/* Forms */
+.search-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
+.search-box input,.blast-toolbar input,.blast-toolbar select,.enrich-input{width:100%;border:1px solid var(--line-2);border-radius:3px;background:#fff;color:var(--ink);outline:none;transition:.15s}
+.search-box input{min-height:50px;padding:0 15px}.blast-toolbar input,.blast-toolbar select{min-height:44px;padding:0 12px}
+.enrich-input{min-height:170px;padding:14px;resize:vertical;font-family:"Cascadia Mono",Consolas,monospace;font-size:.84rem;line-height:1.65}
+.search-box input:focus,.blast-toolbar input:focus,.blast-toolbar select:focus,.enrich-input:focus{border-color:var(--reef);box-shadow:0 0 0 3px rgba(40,116,109,.12)}
+.input-note{font-size:.81rem;color:var(--muted)}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--ocean);border-radius:3px;background:var(--ocean);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:.81rem;font-weight:800}
+.btn:hover{background:var(--ocean-2);border-color:var(--ocean-2)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-secondary{background:var(--coral);border-color:var(--coral)}.btn-secondary:hover{background:#994d37;border-color:#994d37}
+.btn-outline{background:transparent;border-color:var(--line-2);color:var(--ocean)}.btn-outline:hover{background:var(--reef-soft);border-color:var(--reef)}
 
-  /* Hero */
-  .hero {
-    background: linear-gradient(135deg, #e0f2f4 0%, #b8e0e6 100%);
-    border-radius: 16px;
-    padding: 32px 36px;
-    margin-bottom: 24px;
-    border: 1px solid #cce8ec;
-  }
-  .hero h2 {
-    font-size: 1.7rem; color: var(--primary-dark);
-    margin-bottom: 8px;
-  }
-  .hero p {
-    color: #2c5f6f; max-width: 720px;
-    font-size: 0.95rem;
-  }
+/* Results */
+.results-list{display:flex;flex-direction:column;border-top:1px solid var(--line);max-height:620px;overflow:auto}
+.result-item{min-height:76px;padding:14px 12px;display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--surface);border-bottom:1px solid var(--line);cursor:pointer}
+.result-item:hover{background:#edf4f1}.result-gene{font-family:"Cascadia Mono",Consolas,monospace;font-size:.81rem;font-weight:650;word-break:break-all}
+.result-og{flex:0 0 auto;padding:4px 8px;border:1px solid var(--line-2);border-radius:3px;color:var(--reef);font-size:.69rem;font-weight:850}
+.symbol-pill,.human-pill{display:inline-block;margin:4px 5px 0 0;padding:2px 6px;border-radius:3px;font-size:.67rem;font-weight:850}
+.symbol-pill{background:var(--coral-soft);color:#874431}.human-pill{background:var(--reef-soft);color:var(--ocean-2)}
 
-  /* Stats grid */
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-top: 22px;
-  }
-  .stat-card {
-    background: white; padding: 16px 18px;
-    border-radius: 12px;
-    text-align: center;
-    border: 1px solid #d6ebee;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-  }
-  .stat-num {
-    font-size: 1.85rem; font-weight: 800;
-    color: var(--primary); line-height: 1.1;
-  }
-  .stat-label {
-    font-size: 0.72rem; color: var(--text-muted);
-    text-transform: uppercase; letter-spacing: 0.5px;
-    margin-top: 4px; font-weight: 600;
-  }
+/* Tree */
+.tree-controls{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.tree-status{margin-left:auto;color:var(--muted);font-size:.79rem;text-align:right}
+.tree-wrap{max-height:72vh;overflow:auto;position:relative;background:#fbfcf9;border:1px solid var(--line);border-radius:3px}
+#tree-container{min-height:420px;padding:12px}.node circle{cursor:pointer}.node circle:hover{stroke:var(--ocean);stroke-width:2;r:6}
+.node text{font-size:11px;fill:#334b4e}.link{fill:none;stroke:#c1ceca;stroke-width:1.25}
+.tree-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-bottom:14px}
+.info-tile{background:var(--surface);border:1px solid var(--line);padding:11px 13px}.info-tile-label{font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.11em;font-weight:850}
+.info-tile-value{margin-top:3px;color:var(--ocean);font-size:.9rem;font-weight:750;word-break:break-word}
 
-  /* Search */
-  .search-box {
-    background: white;
-    border-radius: 16px;
-    padding: 24px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    border: 1px solid var(--border);
-    margin-bottom: 20px;
-  }
-  .search-title {
-    font-size: 1.1rem; font-weight: 700;
-    color: var(--primary-dark);
-    margin-bottom: 14px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .search-title i { color: var(--primary-light); }
-  .search-input-wrap {
-    position: relative;
-  }
-  .search-input {
-    width: 100%;
-    padding: 14px 50px 14px 18px;
-    font-size: 1rem;
-    border: 2px solid var(--border);
-    border-radius: 10px;
-    outline: none;
-    transition: border 0.2s;
-  }
-  .search-input:focus { border-color: var(--primary-light); }
-  .search-icon {
-    position: absolute; right: 16px; top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-  }
-  .search-help {
-    margin-top: 10px; font-size: 0.82rem;
-    color: var(--text-muted);
-  }
-  .search-help code {
-    background: #edf2f7; padding: 2px 6px;
-    border-radius: 4px; font-size: 0.8rem;
-    color: var(--primary-dark);
-  }
+/* BLAST */
+.blast-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,300px);gap:10px;margin-bottom:18px}
+.blast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.blast-card{min-height:104px;padding:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.blast-card:hover{background:#edf4f1}.blast-info{min-width:0}.blast-name{font-family:"Cascadia Mono",Consolas,monospace;font-size:.75rem;font-weight:650;word-break:break-all}
+.blast-species{margin-top:7px;color:var(--muted);font-size:.69rem}.blast-species .arrow{margin:0 5px;color:var(--coral)}
+.download-btn{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line-2);border-radius:50%;background:transparent;color:var(--ocean);cursor:pointer}
+.download-btn:hover{background:var(--ocean);color:#fff}
 
-  /* Results */
-  .results { margin-top: 18px; }
-  .result-card {
-    background: #f8fbfc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 14px 18px;
-    margin-bottom: 8px;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px;
-  }
-  .result-card:hover {
-    border-color: var(--primary-light);
-    background: white;
-    transform: translateX(2px);
-    box-shadow: 0 2px 6px rgba(20,145,155,0.1);
-  }
-  .result-main { flex: 1; }
-  .result-title {
-    font-weight: 600; color: var(--primary-dark);
-    font-size: 0.95rem;
-  }
-  .result-meta {
-    font-size: 0.78rem; color: var(--text-muted);
-    margin-top: 3px;
-  }
-  .result-tag {
-    background: var(--primary); color: white;
-    padding: 4px 10px; border-radius: 12px;
-    font-size: 0.72rem; font-weight: 600;
-    white-space: nowrap;
-  }
-  .result-tag.symbol { background: var(--accent); }
-  .result-tag.gene { background: #6b46c1; }
+/* Enrichment */
+.enrich-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.enrich-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:18px}
+.enrich-table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line)}
+.enrich-table th{padding:11px 12px;background:var(--paper-2);color:var(--muted);text-align:left;font-size:.65rem;text-transform:uppercase;letter-spacing:.1em}
+.enrich-table td{padding:11px 12px;border-top:1px solid var(--line);font-size:.81rem;vertical-align:top}.enrich-table tr:hover td{background:#f0f4f1}
+.og-link{color:var(--reef);font-weight:850;cursor:pointer}.og-link:hover{text-decoration:underline}
 
-  /* Tree view */
-  .tree-card {
-    background: white; border-radius: 16px;
-    padding: 24px; border: 1px solid var(--border);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-  }
-  .tree-header {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
-  }
-  .tree-title {
-    font-size: 1.25rem; font-weight: 700;
-    color: var(--primary-dark);
-    display: flex; align-items: center; gap: 8px;
-  }
-  .tree-info-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 12px; margin-bottom: 14px;
-  }
-  .info-box {
-    background: #f8fbfc; padding: 10px 14px;
-    border-radius: 8px; border: 1px solid #e2e8f0;
-  }
-  .info-label {
-    font-size: 0.7rem; color: var(--text-muted);
-    text-transform: uppercase; font-weight: 600;
-    letter-spacing: 0.3px;
-  }
-  .info-value {
-    font-size: 0.95rem; color: var(--primary-dark);
-    font-weight: 600; margin-top: 2px;
-    word-break: break-all;
-  }
-  .tree-toolbar {
-    display: flex; gap: 8px; align-items: center;
-    margin-bottom: 12px; flex-wrap: wrap;
-  }
-  .tree-btn {
-    padding: 6px 12px; border: 1px solid var(--border);
-    background: white; border-radius: 6px;
-    cursor: pointer; font-size: 0.85rem;
-    display: inline-flex; align-items: center; gap: 5px;
-    transition: all 0.15s;
-  }
-  .tree-btn:hover {
-    background: #edf2f7; border-color: var(--primary-light);
-  }
-  .tree-btn.primary {
-    background: var(--primary); color: white;
-    border-color: var(--primary);
-  }
-  .tree-btn.primary:hover { background: var(--primary-dark); }
-  .tree-meta {
-    margin-left: auto; font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-  .tree-container {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: #fafcfd;
-    overflow: auto;
-    max-height: 75vh;
-    padding: 8px;
-    min-width: 100%;
-  }
+/* Species colors retained from the source dataset */
+.sp-Hro{color:#b84a43}.sp-Hau{color:#c36b32}.sp-Scla{color:#b88620}.sp-Bsc{color:#2f7a4f}
+.sp-Ble{color:#39885a}.sp-Mocu{color:#287f74}.sp-Mocc{color:#1f6f68}.sp-Pma{color:#3476a8}
+.sp-Pfu{color:#2f6295}.sp-Csa{color:#7b5aa6}.sp-Cro{color:#65488f}.sp-Cinf{color:#a34e78}
+.sp-Cle{color:#b45e82}.sp-Odi{color:#775b4d}
 
-  /* Legend - 改为可折叠且不遮挡树 */
-  .legend {
-    position: sticky;
-    top: 0;
-    background: rgba(255,255,255,0.97);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    margin-bottom: 8px;
-    display: flex; flex-wrap: wrap; gap: 6px 12px;
-    align-items: center;
-    font-size: 0.75rem;
-    z-index: 10;
-  }
-  .legend-title {
-    font-weight: 700; color: var(--primary-dark);
-    margin-right: 4px;
-  }
-  .legend-item {
-    display: inline-flex; align-items: center; gap: 4px;
-  }
-  .legend-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    display: inline-block;
-  }
+/* States and footer */
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:42px;color:var(--muted)}
+.spinner{width:24px;height:24px;border:2px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:48px 18px;text-align:center;color:var(--muted)}.empty i{display:block;margin-bottom:10px;color:var(--line-2);font-size:2rem}
+.toast{position:fixed;right:22px;bottom:22px;z-index:1000;max-width:min(420px,calc(100% - 44px));padding:12px 16px;background:var(--ocean);color:#fff;border-radius:3px;box-shadow:var(--shadow);opacity:0;transform:translateY(14px);pointer-events:none;transition:.2s;font-size:.81rem}
+.toast.show{opacity:1;transform:none}.toast.error{background:var(--danger)}.toast.success{background:var(--success)}
+footer{margin-top:20px;background:var(--ocean);color:#afc4c4;padding:34px 0}.footer-inner{display:flex;justify-content:space-between;gap:30px;align-items:end}
+footer strong{font-family:Cambria,Georgia,serif;color:#fff;font-size:1.05rem}footer p{font-size:.77rem}.footer-meta{text-align:right;color:#88a4a5}
 
-  /* BLAST */
-  .blast-card {
-    background: white; border-radius: 16px;
-    padding: 24px; border: 1px solid var(--border);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-  }
-  .blast-filter {
-    margin-bottom: 14px;
-    display: flex; gap: 10px; flex-wrap: wrap;
-    align-items: center;
-  }
-  .blast-filter select, .blast-filter input {
-    padding: 8px 12px; border: 1px solid var(--border);
-    border-radius: 6px; font-size: 0.9rem;
-    outline: none;
-  }
-  .blast-filter input { flex: 1; min-width: 200px; }
-  .blast-list {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 10px;
-  }
-  .blast-item {
-    background: #f8fbfc; border: 1px solid #e2e8f0;
-    border-radius: 8px; padding: 12px 14px;
-    display: flex; align-items: center; justify-content: space-between;
-    transition: all 0.15s;
-  }
-  .blast-item:hover {
-    border-color: var(--primary-light); background: white;
-  }
-  .blast-item-info { flex: 1; }
-  .blast-item-name {
-    font-size: 0.85rem; color: var(--primary-dark);
-    font-weight: 600; word-break: break-all;
-  }
-  .blast-item-meta {
-    font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;
-  }
-  .blast-download {
-    background: var(--primary); color: white;
-    border: none; padding: 6px 10px; border-radius: 6px;
-    cursor: pointer; font-size: 0.8rem;
-    margin-left: 8px;
-  }
-  .blast-download:hover { background: var(--primary-dark); }
-
-  /* Newick viewer */
-  .newick-text {
-    background: #1a202c; color: #e2e8f0;
-    padding: 14px; border-radius: 8px;
-    font-family: 'Consolas', monospace; font-size: 0.78rem;
-    word-break: break-all; line-height: 1.5;
-    max-height: 400px; overflow: auto;
-  }
-
-  /* Empty state */
-  .empty {
-    text-align: center; padding: 30px;
-    color: var(--text-muted);
-  }
-  .empty i { font-size: 2.5rem; opacity: 0.3; }
-
-  /* Section (hidden by default) */
-  .section { display: none; }
-  .section.active { display: block; }
-
-  /* Loading */
-  .loading {
-    text-align: center; padding: 30px;
-    color: var(--text-muted);
-  }
-  .spinner {
-    border: 3px solid #e2e8f0; border-top-color: var(--primary);
-    border-radius: 50%; width: 32px; height: 32px;
-    animation: spin 0.8s linear infinite;
-    display: inline-block;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Toast */
-  .toast {
-    position: fixed; bottom: 24px; left: 50%;
-    transform: translateX(-50%);
-    background: var(--primary-dark); color: white;
-    padding: 10px 20px; border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    z-index: 1000;
-    font-size: 0.9rem;
-    opacity: 0; transition: opacity 0.3s;
-    pointer-events: none;
-  }
-  .toast.show { opacity: 1; }
-
-  @media (max-width: 768px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .tree-info-grid { grid-template-columns: 1fr; }
-    .header-nav .nav-text { display: none; }
-  }
+@media(max-width:920px){
+  .header-inner{min-height:auto;padding:14px 0;align-items:flex-start;flex-wrap:wrap}nav{width:100%;overflow-x:auto}
+  .hero-layout{grid-template-columns:1fr;gap:42px}.stats{max-width:660px}.feature-grid{grid-template-columns:1fr}.feature-card{min-height:188px}
+  .section-heading{grid-template-columns:1fr;gap:12px}
+}
+@media(max-width:640px){
+  .container{width:min(100% - 24px,1240px)}.brand p{display:none}.brand h1{font-size:1.02rem}.brand-icon{width:38px;height:38px}
+  nav button{padding:0 10px;font-size:.74rem}nav button i{display:none}.section{padding:38px 0 52px}.hero{padding:48px 0 40px}.hero::after{display:none}
+  .hero h2{font-size:2.42rem}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:94px}
+  .search-box,.blast-toolbar{grid-template-columns:1fr}.search-box .btn{width:100%}.tree-status{width:100%;margin-left:0;text-align:left}
+  .card{padding:17px}.result-item{align-items:flex-start;flex-direction:column;gap:8px}.blast-grid{grid-template-columns:1fr}
+  .footer-inner{align-items:flex-start;flex-direction:column}.footer-meta{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
-<div class="header">
-  <div class="header-inner">
-    <div>
-      <h1><i class="fas fa-dna"></i> Tunicate Homologs Database</h1>
-      <div class="subtitle">Orthogroups · Phylogeny · BLAST</div>
+<header>
+  <div class="container header-inner">
+    <div class="brand" aria-label="Tunicate Homologs Database">
+      <div class="brand-icon" aria-hidden="true"><i class="fas fa-dna"></i></div>
+      <div><h1>Tunicate Homologs</h1><p>Comparative genomics database</p></div>
     </div>
-    <div class="header-nav">
-      <button class="nav-btn active" data-section="home">
-        <i class="fas fa-home"></i> <span class="nav-text">Home</span>
-      </button>
-      <button class="nav-btn" data-section="tree">
-        <i class="fas fa-project-diagram"></i> <span class="nav-text">Tree</span>
-      </button>
-      <button class="nav-btn" data-section="blast">
-        <i class="fas fa-file-download"></i> <span class="nav-text">BLAST</span>
-      </button>
+    <nav aria-label="Primary navigation">
+      <button type="button" data-tab="home" class="active"><i class="fas fa-home"></i> Home</button>
+      <button type="button" data-tab="search"><i class="fas fa-search"></i> Gene Search</button>
+      <button type="button" data-tab="blast"><i class="fas fa-file-download"></i> BLAST</button>
+      <button type="button" data-tab="enrich"><i class="fas fa-chart-pie"></i> Enrichment</button>
+    </nav>
+  </div>
+</header>
+<main id="main-content">
+
+<!-- ===== HOME ===== -->
+<section id="home" class="section active">
+  <div class="hero">
+    <div class="container hero-layout">
+      <div>
+        <div class="hero-kicker">Tunicate comparative genomics</div>
+        <h2>Trace homologous genes across 14 tunicate species.</h2>
+        <p>Search orthogroups, inspect phylogenetic relationships, retrieve pairwise BLAST results, and connect tunicate genes with vertebrate annotations in one curated research resource.</p>
+        <div class="hero-actions">
+          <button type="button" class="hero-button primary" onclick="showTab('search')">Search genes</button>
+          <button type="button" class="hero-button" onclick="showTab('blast')">Browse BLAST files</button>
+        </div>
+      </div>
+      <div class="stats" id="stats-row" aria-label="Database statistics">
+        <div class="stat"><div class="stat-num" id="stat-ogs">—</div><div class="stat-label">Orthogroups</div></div>
+        <div class="stat"><div class="stat-num" id="stat-genes">—</div><div class="stat-label">Genes indexed</div></div>
+        <div class="stat"><div class="stat-num" id="stat-symbols">—</div><div class="stat-label">Annotated OGs</div></div>
+        <div class="stat"><div class="stat-num" id="stat-blast">—</div><div class="stat-label">BLAST files</div></div>
+        <div class="stat"><div class="stat-num" id="stat-sp">—</div><div class="stat-label">Tunicate species</div></div>
+      </div>
     </div>
   </div>
-</div>
-
-<div class="container">
-
-  <!-- Home Section -->
-  <div id="section-home" class="section active">
-    <div class="hero">
-      <h2>Comparative Genomics of 14 Tunicate Species</h2>
-      <p>Search by gene ID, gene symbol, or orthogroup ID. View phylogenetic trees and download pairwise BLAST results.</p>
-
-      <div class="stats">
-        <div class="stat-card">
-          <div class="stat-num" id="stat-ogs">—</div>
-          <div class="stat-label">Orthogroups</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="stat-genes">—</div>
-          <div class="stat-label">Genes</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="stat-trees">—</div>
-          <div class="stat-label">Phylogenetic Trees</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num" id="stat-species">14</div>
-          <div class="stat-label">Tunicate Species</div>
-        </div>
-      </div>
+  <div class="container home-content">
+    <div class="section-heading">
+      <div><div class="eyebrow">Explore the resource</div><h2 class="section-title">From a gene ID to evolutionary context.</h2></div>
+      <p class="section-lede">Three focused workflows cover the main research tasks while keeping orthogroup and species information visible.</p>
     </div>
-
-    <div class="search-box">
-      <div class="search-title">
-        <i class="fas fa-search"></i> Search
-      </div>
-      <div class="search-input-wrap">
-        <input type="text" id="search-input" class="search-input"
-               placeholder="Enter gene ID (e.g. Harore.CG.MTP2014.S750.g04410), symbol (e.g. Brca1), or orthogroup (e.g. OG0000046)"
-               autocomplete="off">
-        <i class="fas fa-search search-icon"></i>
-      </div>
-      <div class="search-help">
-        Examples: <code>Harore.CG.MTP2014.S750</code> · <code>Brca1</code> · <code>OG0000046</code>
-      </div>
-      <div id="search-results" class="results"></div>
+    <div class="feature-grid">
+      <article class="feature-card" onclick="showTab('search')" tabindex="0" onkeydown="if(event.key==='Enter')showTab('search')"><span class="feature-index">01</span><div class="feature-icon"><i class="fas fa-search"></i></div><h3>Search genes</h3><p>Find a tunicate gene, identify its orthogroup, and open the corresponding phylogenetic tree.</p></article>
+      <article class="feature-card" onclick="showTab('blast')" tabindex="0" onkeydown="if(event.key==='Enter')showTab('blast')"><span class="feature-index">02</span><div class="feature-icon"><i class="fas fa-file-download"></i></div><h3>Retrieve BLAST results</h3><p>Filter and download pairwise comparison files for the species included in the database.</p></article>
+      <article class="feature-card" onclick="showTab('enrich')" tabindex="0" onkeydown="if(event.key==='Enter')showTab('enrich')"><span class="feature-index">03</span><div class="feature-icon"><i class="fas fa-chart-pie"></i></div><h3>Annotate gene sets</h3><p>Map submitted gene IDs to orthogroups and available human, mouse, and zebrafish orthologs.</p></article>
     </div>
   </div>
+</section>
 
-  <!-- Tree Section -->
-  <div id="section-tree" class="section">
-    <div class="tree-card">
-      <div class="tree-header">
-        <div class="tree-title">
-          <i class="fas fa-project-diagram"></i> Orthogroup Tree
-        </div>
+<!-- ===== SEARCH ===== -->
+<section id="search" class="section">
+  <div class="container">
+    <div class="section-heading"><div><div class="eyebrow">Gene discovery</div><h2 class="section-title">Search the homolog catalog.</h2></div><p class="section-lede">Enter a complete or partial gene identifier. Results link to orthogroup annotations and the available phylogenetic tree.</p></div>
+    <div class="card">
+      <div class="search-box">
+        <input type="text" id="search-input" aria-label="Gene identifier" placeholder="e.g. Harore.CG.MTP2014.S750.g04410" autocomplete="off">
+        <button class="btn" id="search-btn"><i class="fas fa-search"></i> Search</button>
       </div>
-
-      <div class="tree-info-grid">
-        <div class="info-box">
-          <div class="info-label">Base Orthogroup</div>
-          <div class="info-value" id="info-base-og">—</div>
-        </div>
-        <div class="info-box">
-          <div class="info-label">Tree ID</div>
-          <div class="info-value" id="info-tree-id">—</div>
-        </div>
-        <div class="info-box">
-          <div class="info-label">Symbol / Annotation</div>
-          <div class="info-value" id="info-symbol">—</div>
-        </div>
+      <div class="input-note">
+        <strong>Tip:</strong> You can search by partial gene ID. Click a result to view the orthogroup tree.
       </div>
+    </div>
+    <div id="search-results" aria-live="polite"></div>
+  </div>
+</section>
 
-      <div class="tree-toolbar">
-        <button class="tree-btn" onclick="zoomTree(0.85)"><i class="fas fa-search-minus"></i> Zoom Out</button>
-        <button class="tree-btn" onclick="zoomTree(1.18)"><i class="fas fa-search-plus"></i> Zoom In</button>
-        <button class="tree-btn" onclick="resetTree()"><i class="fas fa-expand"></i> Reset</button>
-        <button class="tree-btn" onclick="showNewick()"><i class="fas fa-code"></i> Newick</button>
-        <button class="tree-btn primary" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back</button>
-        <span class="tree-meta" id="tree-meta"></span>
+<!-- ===== TREE VIEWER (global, hidden until needed) ===== -->
+<section id="tree-section" class="section">
+  <div class="container">
+    <div class="section-heading"><div><div class="eyebrow">Phylogenetic context</div><h2 class="section-title">Orthogroup tree.</h2></div><p class="section-lede">Explore sequence relationships across species, inspect dense trees, or download the underlying Newick file.</p></div>
+    <div id="tree-info-cards"></div>
+    <div class="card">
+      <div class="tree-controls">
+        <button class="btn-outline btn" onclick="zoomTree(0.85)"><i class="fas fa-search-minus"></i> Zoom Out</button>
+        <button class="btn-outline btn" onclick="zoomTree(1.18)"><i class="fas fa-search-plus"></i> Zoom In</button>
+        <button class="btn-outline btn" onclick="zoomTree(1/currentZoom)"><i class="fas fa-expand"></i> Reset</button>
+        <button class="btn-outline btn" onclick="downloadNewick()"><i class="fas fa-download"></i> Newick</button>
+        <button class="btn-secondary btn" onclick="showTab('home')"><i class="fas fa-arrow-left"></i> Back</button>
+        <span id="tree-status" class="tree-status" aria-live="polite"></span>
       </div>
-
-      <!-- Legend - 不再遮挡树 -->
-      <div class="legend" id="species-legend">
-        <span class="legend-title">Species:</span>
+      <div class="tree-wrap">
+        <div id="tree-container"></div>
       </div>
-
-      <div class="tree-container" id="tree-container"></div>
     </div>
   </div>
+</section>
 
-  <!-- BLAST Section -->
-  <div id="section-blast" class="section">
-    <div class="blast-card">
-      <div class="tree-title" style="margin-bottom:16px">
-        <i class="fas fa-file-download"></i> Download BLAST Results
-      </div>
-      <div class="blast-filter">
-        <input type="text" id="blast-search" placeholder="Filter by species name…">
-        <select id="blast-sort">
-          <option value="name">Sort by name</option>
-          <option value="size_desc">Sort by size (large→small)</option>
+<!-- ===== BLAST ===== -->
+<section id="blast" class="section">
+  <div class="container">
+    <div class="section-heading"><div><div class="eyebrow">Pairwise comparisons</div><h2 class="section-title">BLAST result archive.</h2></div><p class="section-lede">Filter by species or filename, then download the original pairwise result file for downstream analysis.</p></div>
+    <div class="card">
+      <div class="blast-toolbar">
+        <input type="text" id="blast-search" aria-label="Filter BLAST files" placeholder="Filter by species or filename...">
+        <select id="blast-species-filter" aria-label="Filter by species">
+          <option value="">All species</option>
         </select>
       </div>
-      <div class="blast-list" id="blast-list"></div>
+      <div id="blast-list" class="loading"><div class="spinner"></div>Loading...</div>
     </div>
   </div>
+</section>
 
-</div>
+<!-- ===== ENRICHMENT ===== -->
+<section id="enrich" class="section">
+  <div class="container">
+    <div class="section-heading"><div><div class="eyebrow">Gene-set annotation</div><h2 class="section-title">Map genes to orthogroups.</h2></div><p class="section-lede">Submit up to 5,000 gene IDs to retrieve orthogroup assignments and available vertebrate ortholog annotations.</p></div>
+    <div class="card">
+      <p class="input-note" style="margin-bottom:12px">
+        Paste a list of gene IDs (one per line, or separated by spaces/commas) to get their orthogroup assignment and human/mouse ortholog symbols.
+      </p>
+      <textarea class="enrich-input" id="enrich-input" aria-label="Gene IDs for annotation" placeholder="Harore.CG.MTP2014.S750.g04410&#10;Boschl.Bs1.g59&#10;KY21.Chr1.362"></textarea>
+      <div class="enrich-toolbar">
+        <button class="btn" id="enrich-btn"><i class="fas fa-bolt"></i> Analyze</button>
+        <button class="btn-outline btn" onclick="document.getElementById('enrich-input').value=''; document.getElementById('enrich-results').innerHTML=''"><i class="fas fa-eraser"></i> Clear</button>
+        <button class="btn-outline btn" onclick="loadExample()"><i class="fas fa-lightbulb"></i> Example</button>
+      </div>
+    </div>
+    <div id="enrich-results" aria-live="polite"></div>
+  </div>
+</section>
+</main>
 
-<div id="toast" class="toast"></div>
+<footer>
+  <div class="container footer-inner">
+    <div><p><strong>Tunicate Homologs Database</strong></p><p>Comparative genomics resource for 14 tunicate species.</p></div>
+    <p class="footer-meta">Orthogroups · phylogeny · BLAST · gene-set annotation</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
 
 <script>
-// ===== Globals =====
-let currentZoom = 1;
-let currentTree = null;
-let currentBaseOG = null;
-let currentOGid = null;
-let allBlastFiles = [];
+/* ====================== Data globals ====================== */
+const SPECIES_INFO = {
+  'Hro':  'Halocynthia roretzi',
+  'Hau':  'Halocynthia aurantium',
+  'Scla': 'Styela clava',
+  'Bsc':  'Botryllus schlosseri',
+  'Ble':  'Botrylloides leachii',
+  'Mocu': 'Molgula occidentalis',
+  'Mocc': 'Molgula oculata',
+  'Pma':  'Phallusia mammillata',
+  'Pfu':  'Phallusia fumigata',
+  'Csa':  'Ciona savignyi',
+  'Cro':  'Ciona robusta',
+  'Cinf': 'Corella inflata',
+  'Cle':  'Clavelina lepadiformis',
+  'Odi':  'Oikopleura dioica'
+};
 
 const SPECIES_COLORS = {
-  'Harore': '#e74c3c', 'Haurant': '#e67e22', 'Stycla': '#f39c12',
-  'Boschl': '#27ae60', 'Bleach': '#2ecc71', 'Moocu': '#1abc9c',
-  'Moocci': '#16a085', 'Pma': '#3498db', 'Pfu': '#2980b9',
-  'Cisavi': '#9b59b6', 'Crobu': '#8e44ad', 'Cinf': '#e91e63',
-  'Clepa': '#f06292', 'Oidioi': '#795548',
-  // 短前缀兼容
-  'Hro': '#e74c3c', 'Hau': '#e67e22', 'Scla': '#f39c12',
-  'Bsc': '#27ae60', 'Ble': '#2ecc71', 'Mocu': '#1abc9c',
-  'Mocc': '#16a085', 'Pma': '#3498db', 'Pfu': '#2980b9',
-  'Csa': '#9b59b6', 'Cro': '#8e44ad', 'Cinf': '#e91e63',
-  'Cle': '#f06292', 'Odi': '#795548',
-  'default': '#6c757d'
+  'Hro':'#e74c3c','Hau':'#e67e22','Scla':'#f39c12',
+  'Bsc':'#27ae60','Ble':'#2ecc71','Mocu':'#1abc9c','Mocc':'#16a085',
+  'Pma':'#3498db','Pfu':'#2980b9','Csa':'#9b59b6','Cro':'#8e44ad',
+  'Cinf':'#e91e63','Cle':'#f06292','Odi':'#795548','default':'#6c757d'
 };
 
-const SPECIES_FULL = {
-  'Hro': 'H. roretzi', 'Harore': 'H. roretzi',
-  'Hau': 'H. aurantium', 'Haurant': 'H. aurantium',
-  'Scla': 'S. clava', 'Stycla': 'S. clava',
-  'Bsc': 'B. schlosseri', 'Boschl': 'B. schlosseri',
-  'Ble': 'B. leachii', 'Bleach': 'B. leachii',
-  'Mocu': 'M. oculata', 'Moocu': 'M. oculata',
-  'Mocc': 'M. occidentalis', 'Moocci': 'M. occidentalis',
-  'Pma': 'P. mammillata',
-  'Pfu': 'P. fumigata',
-  'Csa': 'C. savignyi', 'Cisavi': 'C. savignyi',
-  'Cro': 'C. robusta', 'Crobu': 'C. robusta',
-  'Cinf': 'C. inflata',
-  'Cle': 'C. lepadiformis', 'Clepa': 'C. lepadiformis',
-  'Odi': 'O. dioica', 'Oidioi': 'O. dioica'
+// Species short → file-safe name (used in data/genes/*.json filenames)
+const SP_FILE = {
+  'Hro':'H. roretzi','Hau':'H. aurantium','Scla':'S. clava',
+  'Bsc':'B. schlosseri','Ble':'B. leachii','Mocu':'M. occidentalis',
+  'Mocc':'M. oculata','Pma':'P. mammillata','Pfu':'P. fumigata',
+  'Csa':'C. savignyi','Cro':'C. robusta','Cinf':'C. inflata',
+  'Cle':'C. lepadiformis','Odi':'O. dioica'
 };
 
-// ===== Navigation =====
-document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const section = btn.dataset.section;
-    showSection(section);
+let TREES = null;
+let SYMBOLS = null;
+let BLAST_FILES = null;
+let SPECIES_LIST = null;
+let STATS = null;
+let GENE_CACHE = {}; // species short -> gene array
+let currentZoom = 1;
+let currentNewick = '';
+let currentOG = '';
+
+/* ====================== Bootstrap ====================== */
+window.addEventListener('DOMContentLoaded', async () => {
+  // Bind tab nav
+  document.querySelectorAll('nav button').forEach(b => {
+    b.addEventListener('click', () => showTab(b.dataset.tab));
   });
+  // Bind search
+  document.getElementById('search-btn').addEventListener('click', doSearch);
+  document.getElementById('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+  // Enrich
+  document.getElementById('enrich-btn').addEventListener('click', doEnrichment);
+  // BLAST filter
+  document.getElementById('blast-search').addEventListener('input', renderBlastList);
+  document.getElementById('blast-species-filter').addEventListener('change', renderBlastList);
+
+  // Load core data in parallel
+  try {
+    await Promise.all([
+      fetch('data/stats.json').then(r=>r.json()).then(d=>STATS=d),
+      fetch('data/species.json').then(r=>r.json()).then(d=>SPECIES_LIST=d),
+      fetch('data/symbols.json').then(r=>r.json()).then(d=>SYMBOLS=d),
+      fetch('data/blast_files.json').then(r=>r.json()).then(d=>BLAST_FILES=d),
+    ]);
+
+    // Render home stats
+    if (STATS) {
+      document.getElementById('stat-ogs').textContent = STATS.total_ogs.toLocaleString();
+      document.getElementById('stat-genes').textContent = STATS.total_genes.toLocaleString();
+      document.getElementById('stat-symbols').textContent = STATS.total_symbols.toLocaleString();
+      document.getElementById('stat-blast').textContent = STATS.total_blast_files;
+      document.getElementById('stat-sp').textContent = STATS.species_count;
+    }
+
+    // Populate species filter
+    const sel = document.getElementById('blast-species-filter');
+    Object.entries(SPECIES_LIST).forEach(([k,v])=>{
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = v.name;
+      sel.appendChild(opt);
+    });
+
+    renderBlastList();
+
+    // Lazy-load trees when first needed
+  } catch(e) {
+    console.error('Bootstrap error:', e);
+    toast('Failed to load data: ' + e.message, 'error');
+  }
 });
 
-function showSection(name) {
+function showTab(name) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('section-' + name).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.nav-btn[data-section="${name}"]`)?.classList.add('active');
-  if (name === 'blast') loadBlastFiles();
+  document.getElementById(name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
-// ===== Toast =====
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
+/* ====================== Search ====================== */
+async function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  const out = document.getElementById('search-results');
+  if (!q) { toast('Please enter a gene ID', 'error'); return; }
+  if (q.length < 2) { toast('Query too short', 'error'); return; }
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Searching...</div>';
 
-// ===== Init: load stats =====
-fetch('/api/stats').then(r => r.json()).then(s => {
-  document.getElementById('stat-ogs').textContent = s.orthogroups.toLocaleString();
-  document.getElementById('stat-genes').textContent = s.genes.toLocaleString();
-  document.getElementById('stat-trees').textContent = s.trees.toLocaleString();
-  document.getElementById('stat-species').textContent = s.species;
-});
+  // Try to detect species prefix
+  const prefix = detectPrefix(q);
+  let genes = [];
+  if (prefix && GENE_CACHE[prefix]) {
+    genes = GENE_CACHE[prefix];
+  } else if (prefix) {
+    try {
+      const data = await fetch(`data/genes/${encodeURIComponent(SP_FILE[prefix])}.json`).then(r=>r.json());
+      GENE_CACHE[prefix] = data;
+      genes = data;
+    } catch(e) {
+      // ignore, fallback to global
+    }
+  }
 
-// ===== Search =====
-const searchInput = document.getElementById('search-input');
-let searchTimer = null;
-searchInput.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  const q = searchInput.value.trim();
-  if (!q) {
-    document.getElementById('search-results').innerHTML = '';
+  if (!genes.length) {
+    // Load all species (lazy)
+    await loadAllGenes();
+    genes = [].concat(...Object.values(GENE_CACHE));
+  }
+
+  const ql = q.toLowerCase();
+  const matched = genes.filter(g => g.g.toLowerCase().includes(ql)).slice(0, 100);
+
+  if (!matched.length) {
+    out.innerHTML = '<div class="empty"><i class="fas fa-inbox"></i><div>No genes found matching "'+escapeHtml(q)+'"</div></div>';
     return;
   }
-  searchTimer = setTimeout(() => doSearch(q), 200);
-});
-searchInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    doSearch(searchInput.value.trim());
+
+  let html = '<div class="card"><h3 style="margin-bottom:.75rem;font-size:1rem">Found '+matched.length+' gene(s)</h3><div class="results-list">';
+  matched.forEach(g => {
+    const sym = SYMBOLS[g.b] || {};
+    const symHtml = sym.symbol ? `<span class="symbol-pill">${escapeHtml(sym.symbol)}</span>` : '';
+    const humanHtml = sym.human ? `<span class="human-pill">${escapeHtml(sym.human)}</span>` : '';
+    html += `<div class="result-item" onclick='openTree("${g.b}", "${g.g.replace(/"/g,'&quot;')}")'>
+      <div>
+        <div class="result-gene">${escapeHtml(g.g)}</div>
+        <div style="margin-top:.3rem">${symHtml}${humanHtml}</div>
+      </div>
+      <div class="result-og">${g.o}</div>
+    </div>`;
+  });
+  html += '</div></div>';
+  out.innerHTML = html;
+}
+
+function detectPrefix(q) {
+  for (const k of Object.keys(SPECIES_INFO)) {
+    if (q.toLowerCase().startsWith(k.toLowerCase())) return k;
+    // Try with case insensitive
+    const sp = SPECIES_INFO[k].toLowerCase().replace(/[^a-z]/g,'');
+    const qs = q.toLowerCase().replace(/[^a-z]/g,'');
+    if (qs.startsWith(sp.substring(0,4))) return k;
   }
-});
-
-let currentQuery = '';  // 保存用户当前查询，用于openOG选主 symbol
-
-function doSearch(q) {
-  currentQuery = q;
-  const results = document.getElementById('search-results');
-  results.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-
-  fetch(`/api/search?q=${encodeURIComponent(q)}&limit=30`)
-    .then(r => r.json())
-    .then(data => {
-      if (!data.results || data.results.length === 0) {
-        results.innerHTML = `<div class="empty"><i class="fas fa-inbox"></i><p>No results for "${q}"</p></div>`;
-        return;
-      }
-      results.innerHTML = data.results.map((r, i) => {
-        let title = '', meta = '', tag = '', tagClass = '';
-        if (r.type === 'symbol') {
-          title = `🧬 ${r.symbol}` + (r.human ? ` → ${r.human}` : '');
-          meta = `Base OG: <b>${r.base_og}</b> · ${r.member_count || 0} member genes`;
-          tag = 'SYMBOL'; tagClass = 'symbol';
-        } else if (r.type === 'og') {
-          title = `Orthogroup ${r.base_og}`;
-          meta = `${r.gene_id || ''} · ${r.species || ''}` + (r.symbol ? ` · ${r.symbol}` : '');
-          tag = 'OG'; tagClass = '';
-        } else {
-          // type=gene: 优先显示 base_og 的 symbol 注释（如果有）
-          title = r.gene_id;
-          const noteSym = r.symbol || '';
-          const noteHuman = r.human || '';
-          meta = `${r.species || ''} · Base OG: <b>${r.base_og}</b>` +
-                 (noteSym ? ` · ${noteSym}` : '') +
-                 (noteHuman ? ` → ${noteHuman}` : '');
-          tag = 'GENE'; tagClass = 'gene';
-        }
-        return `
-          <div class="result-card" onclick='openOG("${r.base_og}")'>
-            <div class="result-main">
-              <div class="result-title">${title}</div>
-              <div class="result-meta">${meta}</div>
-            </div>
-            <span class="result-tag ${tagClass}">${tag}</span>
-          </div>`;
-      }).join('');
-    })
-    .catch(e => {
-      results.innerHTML = `<div class="empty">Search error: ${e.message}</div>`;
-    });
+  return null;
 }
 
-function openOG(baseOG) {
-  showSection('tree');
-  document.getElementById('info-base-og').textContent = baseOG;
-  document.getElementById('info-tree-id').textContent = 'loading…';
-  document.getElementById('info-symbol').textContent = 'loading…';
-  document.getElementById('tree-container').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-
-  fetch(`/api/orthogroup/${encodeURIComponent(baseOG)}?q=${encodeURIComponent(currentQuery)}`)
-    .then(r => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}: ${r.statusText}`);
-      return r.json();
-    })
-    .then(d => {
-      currentBaseOG = baseOG;
-      currentOGid = d.primary_og_id;
-      currentTree = d.newick;
-      document.getElementById('info-tree-id').textContent = d.primary_og_id;
-      let symText = 'No annotation';
-      if (d.symbol_info) {
-        const si = d.symbol_info;
-        // 显示所有 symbol（如 Dach1, Dach2）
-        if (si.symbols && si.symbols.length > 1) {
-          symText = si.symbols.join(', ') + (si.human ? ' → ' + si.human : '');
-        } else {
-          symText = (si.symbol || '—') + (si.human ? ' → ' + si.human : '');
-        }
-      }
-      document.getElementById('info-symbol').textContent = symText;
-      document.getElementById('tree-meta').textContent =
-        `${d.member_count} sequences · ${d.trees.length} tree${d.trees.length > 1 ? 's' : ''} available`;
-      renderTree(d.newick);
-    })
-    .catch(e => {
-      document.getElementById('tree-container').innerHTML =
-        `<div class="empty"><i class="fas fa-exclamation-triangle"></i><p>Cannot load tree for "${baseOG}": ${e.message}</p><p style="font-size:0.85rem;margin-top:8px">Please search by gene ID or symbol first.</p></div>`;
-    });
+async function loadAllGenes() {
+  const tasks = Object.entries(SP_FILE).map(async ([k, fn]) => {
+    if (GENE_CACHE[k]) return;
+    try {
+      const data = await fetch(`data/genes/${encodeURIComponent(fn)}.json`).then(r=>r.json());
+      GENE_CACHE[k] = data;
+    } catch(e) { GENE_CACHE[k] = []; }
+  });
+  await Promise.all(tasks);
 }
 
-function goHome() { showSection('home'); }
+/* ====================== Tree ====================== */
+async function openTree(ogId, geneId) {
+  showTab('tree-section');
+  document.getElementById('tree-status').textContent = 'Loading tree for ' + ogId + '...';
+  document.getElementById('tree-container').innerHTML = '<div class="loading"><div class="spinner"></div>Loading tree...</div>';
 
-function showNewick() {
-  if (!currentTree) return toast('No tree loaded');
-  const w = window.open('', '_blank');
-  w.document.write(`<pre style="font-family:monospace;padding:20px;word-break:break-all">${currentTree}</pre>`);
+  // Lazy load trees
+  if (!TREES) {
+    try {
+      TREES = await fetch('data/trees.json').then(r=>r.json());
+    } catch(e) {
+      document.getElementById('tree-status').textContent = 'Failed to load tree data';
+      document.getElementById('tree-container').innerHTML = '<div class="empty"><i class="fas fa-exclamation-triangle"></i><div>Tree data could not be loaded. The data file may be too large for your connection.</div></div>';
+      return;
+    }
+  }
+
+  const base = ogId.replace(/_pruned_\d+$/, '');
+  const tree = TREES[base] || TREES[ogId];
+  if (!tree) {
+    document.getElementById('tree-status').textContent = 'No tree found for ' + ogId;
+    document.getElementById('tree-container').innerHTML = '<div class="empty"><i class="fas fa-exclamation-triangle"></i><div>No phylogenetic tree available for this orthogroup.</div></div>';
+    return;
+  }
+
+  currentOG = tree.og_id;
+  currentNewick = tree.newick;
+
+  // Info cards
+  const sym = SYMBOLS[base] || {};
+  let infoHtml = '<div class="tree-info">';
+  infoHtml += infoTile('Orthogroup', tree.og_id);
+  infoHtml += infoTile('Base OG', base);
+  if (geneId) infoHtml += infoTile('Query Gene', geneId);
+  if (sym.symbol) infoHtml += infoTile('Symbol', sym.symbol);
+  if (sym.human)  infoHtml += infoTile('Human ortholog', sym.human);
+  if (sym.mouse)  infoHtml += infoTile('Mouse ortholog', sym.mouse);
+  if (sym.zebrafish) infoHtml += infoTile('Zebrafish', sym.zebrafish);
+  infoHtml += '</div>';
+  document.getElementById('tree-info-cards').innerHTML = infoHtml;
+
+  document.getElementById('tree-status').textContent = 'Orthogroup ' + tree.og_id + ' · ' + countLeaves(tree.newick) + ' sequences';
+  renderTree(tree.newick, geneId);
 }
 
-// ===== Newick Parser =====
+function infoTile(label, value) {
+  return `<div class="info-tile"><div class="info-tile-label">${escapeHtml(label)}</div><div class="info-tile-value">${escapeHtml(value)}</div></div>`;
+}
+
+function countLeaves(newick) {
+  return (newick.match(/[,()]/g)||[]).filter(c=>c!=='(').length + 1;
+}
+
 function parseNewick(s) {
-  let ancestors = [];
-  let tree = {};
+  const tokens = s.split(/\s*([(),;])\s*/);
+  const tree = {};
+  const ancestors = [];
   let subtree = tree;
-  let tokens = s.split(/\s*([(),;])\s*/);
-  for (let tok of tokens) {
-    if (!tok || !tok.trim()) continue;
+  for (const tok of tokens) {
+    if (!tok.trim()) continue;
     if (tok === '(') {
-      let child = {};
-      subtree.children = subtree.children || [];
-      subtree.children.push(child);
+      const child = {};
+      (subtree.children = subtree.children || []).push(child);
       ancestors.push(subtree);
       subtree = child;
     } else if (tok === ',') {
-      let parent = ancestors[ancestors.length - 1];
-      let child = {};
+      const parent = ancestors[ancestors.length-1];
+      const child = {};
       parent.children.push(child);
       subtree = child;
     } else if (tok === ')') {
       subtree = ancestors.pop();
-    } else if (tok === ';') {
-      // end
-    } else {
-      let parts = tok.split(':');
+    } else if (tok === ';') continue;
+    else {
+      const parts = tok.split(':');
       if (parts[0]) subtree.name = parts[0];
       if (parts[1]) subtree.branchLength = parseFloat(parts[1]);
     }
@@ -724,148 +551,132 @@ function parseNewick(s) {
   return tree;
 }
 
-// ===== Newick Node Parsing =====
-// Newick 节点名格式（实测）：
-//   "Halocynthia_roretzi_Hro@Harore1.v1"
-//   "Molgula_occidentalis_filtered_Mocc@Mocc@Moocci.CG.ELv1_2.S560368.g21858.01.p"  （2 个 @）
-//   "Mocc@Moocci..."（只有 1 个 @）
-// 我们要：1) 物种短码（颜色） 2) 真正的基因ID
-
-function splitNodeName(name) {
-  // name = "LongPrefix_Short@Mid@GeneID..."
-  if (!name) return { short: '', gene: '' };
-  const parts = name.split('@');
-  // 物种短码: parts[0] 的最后一段 (按 _ 切)
-  let prefix = parts[0];
-  if (prefix.includes('_')) {
-    prefix = prefix.split('_').pop();
-  }
-  // 真正的基因ID: 最后一个 @ 之后的内容
-  const gene = parts[parts.length - 1] || '';
-  return { short: prefix, gene: gene };
-}
-
 function getNodeColor(name) {
   if (!name) return SPECIES_COLORS.default;
-  const { short } = splitNodeName(name);
-  return SPECIES_COLORS[short] || SPECIES_COLORS.default;
+  // Match short prefix at start
+  for (const k of Object.keys(SPECIES_COLORS)) {
+    if (name === k || name.startsWith(k+'@')) return SPECIES_COLORS[k];
+  }
+  // Long prefix
+  for (const k of Object.keys(SPECIES_COLORS)) {
+    if (name.toLowerCase().includes('_'+k.toLowerCase()+'@')) return SPECIES_COLORS[k];
+  }
+  return SPECIES_COLORS.default;
 }
 
 function getNodeLabel(name) {
   if (!name) return '';
-  const { short, gene } = splitNodeName(name);
-  return { short, gene };
-}
-
-function renderLegend() {
-  const legend = document.getElementById('species-legend');
-  // 清空除title外的子节点
-  Array.from(legend.children).forEach(c => {
-    if (!c.classList.contains('legend-title')) c.remove();
-  });
-  const seen = new Set();
-  // 收集当前树中出现的物种
-  const speciesInTree = new Set();
-  if (currentTree) {
-    // 提取 @ 之前的部分，取最后 _ 段作为物种短码
-    const names = currentTree.match(/[\w\.\-_]+@/g) || [];
-    names.forEach(n => {
-      const prefix = n.replace(/@$/, '');  // 去掉结尾 @
-      const short = prefix.includes('_') ? prefix.split('_').pop() : prefix;
-      speciesInTree.add(short);
-    });
+  let prefix = '', geneId = name;
+  const at = name.indexOf('@');
+  if (at > 0) {
+    prefix = name.substring(0, at);
+    geneId = name.substring(at+1);
+  } else if (name.includes('_')) {
+    // Try "Genus_species_Sp@gene"
+    const m = name.match(/^([A-Z][a-z]+_[a-z]+)_([A-Z][a-z]+)\d?@/);
+    if (m) {
+      prefix = m[2];
+      geneId = name.substring(name.indexOf('@')+1);
+    } else {
+      const parts = name.split('_');
+      prefix = parts[parts.length-1];
+      geneId = name;
+    }
   }
-  // 按固定顺序展示
-  const order = ['Hro','Hau','Scla','Bsc','Ble','Mocu','Mocc','Pma','Pfu','Csa','Cro','Cinf','Cle','Odi'];
-  order.forEach(p => {
-    const li = document.createElement('span');
-    li.className = 'legend-item';
-    li.innerHTML = `<span class="legend-dot" style="background:${SPECIES_COLORS[p]}"></span>${SPECIES_FULL[p]}`;
-    legend.appendChild(li);
-  });
+
+  const sp = SPECIES_INFO[prefix] || prefix;
+  let short = geneId;
+  const t = geneId.match(/TRINITY_DN(\d+)_c(\d+)_g(\d+)/);
+  if (t) short = `DN${t[1]}_c${t[2]}_g${t[3]}`;
+  else if (geneId.length > 30) short = geneId.substring(0,28)+'…';
+  return `${sp}: ${short}`;
 }
 
-function renderTree(newick) {
+function renderTree(newick, highlightGene) {
   const container = document.getElementById('tree-container');
   container.innerHTML = '';
-
-  renderLegend();
-
   try {
     const root = parseNewick(newick);
     const hier = d3.hierarchy(root, d => d.children);
-    const leaves = hier.leaves();
-    const nLeaves = leaves.length;
-
-    const rowH = Math.max(16, Math.min(24, 720 / Math.max(nLeaves, 1)));
+    const nLeaves = hier.leaves().length;
+    const rowH = Math.max(16, Math.min(26, 600 / Math.max(nLeaves,1)));
     const totalH = Math.max(400, nLeaves * rowH + 80);
-    const labelW = 260;
-    const margin = {top: 20, right: 20, bottom: 20, left: 50};
-    const containerW = Math.max(container.clientWidth || 1000, 1000);
-    const width = containerW - margin.left - margin.right;
+    const labelW = 240;
+    const margin = {top: 30, right: labelW + 20, bottom: 20, left: 50};
+    const width = Math.max(700, container.clientWidth || 900) - margin.left - margin.right;
     const height = totalH - margin.top - margin.bottom;
 
     const svg = d3.select('#tree-container')
       .append('svg')
       .attr('width', width + margin.left + margin.right)
-      .attr('height', totalH)
-      .style('font-family', 'Segoe UI, sans-serif')
-      .style('display', 'block');
+      .attr('height', totalH);
 
     const g = svg.append('g')
       .attr('transform', `translate(${margin.left},${margin.top})`);
 
-    const cluster = d3.cluster().size([height, width - labelW]);
+    const cluster = d3.cluster().size([height, width]);
     cluster(hier);
 
-    // Links
     g.selectAll('.link')
       .data(hier.links())
       .join('path')
-      .attr('class', 'link')
-      .attr('fill', 'none')
-      .attr('stroke', '#cbd5e0')
-      .attr('stroke-width', 1.2)
+      .attr('class','link')
       .attr('d', d => `M${d.target.y},${d.target.x}L${d.source.y},${d.target.x}L${d.source.y},${d.source.x}`);
 
-    // Nodes
     const node = g.selectAll('.node')
       .data(hier.descendants())
       .join('g')
-      .attr('class', d => `node ${d.children ? 'internal' : 'leaf'}`)
+      .attr('class', d => 'node ' + (d.children ? 'internal' : 'leaf'))
       .attr('transform', d => `translate(${d.y},${d.x})`);
 
     node.append('circle')
-      .attr('r', d => d.children ? 1.5 : 3.5)
-      .attr('fill', d => d.children ? '#cbd5e0' : getNodeColor(d.data.name))
+      .attr('r', d => d.children ? 2.5 : 4.5)
+      .attr('fill', d => d.children ? '#94a3b8' : getNodeColor(d.data.name))
       .attr('stroke', d => d.children ? 'none' : 'white')
-      .attr('stroke-width', 1);
+      .attr('stroke-width', 1.5);
 
-    // Leaf labels: 物种 + 基因ID（如 "Hro | KY21.Chr11.361"）
     node.filter(d => !d.children)
       .append('text')
-      .attr('x', 7)
+      .attr('x', 9)
       .attr('dy', '0.32em')
-      .attr('font-size', '11px')
+      .attr('font-size', `${Math.max(9, Math.min(12, rowH - 6))}px`)
       .attr('fill', d => getNodeColor(d.data.name))
-      .attr('font-weight', '500')
-      .each(function(d) {
-        const t = d3.select(this);
-        const { short, gene } = getNodeLabel(d.data.name);
-        t.append('tspan')
-          .attr('font-weight', '700')
-          .attr('fill', getNodeColor(d.data.name))
-          .text(short + ' | ');
-        t.append('tspan')
-          .attr('font-weight', '400')
-          .attr('fill', '#2d3748')
-          .text(gene);
-        t.append('title').text(d.data.name || '');
+      .attr('font-weight', d => highlightGene && d.data.name && d.data.name.includes(highlightGene) ? '700' : '500')
+      .attr('stroke', d => highlightGene && d.data.name && d.data.name.includes(highlightGene) ? '#fbbf24' : 'none')
+      .attr('stroke-width', d => highlightGene && d.data.name && d.data.name.includes(highlightGene) ? 3 : 0)
+      .attr('paint-order', 'stroke')
+      .text(d => getNodeLabel(d.data.name))
+      .append('title')
+      .text(d => d.data.name || '');
+
+    node.filter(d => d.children && d.data.name)
+      .append('text')
+      .attr('x', -4)
+      .attr('dy', '-0.4em')
+      .attr('text-anchor', 'end')
+      .attr('font-size', '9px')
+      .attr('fill', '#94a3b8')
+      .text(d => {
+        const v = parseFloat(d.data.name);
+        return isNaN(v) ? '' : v.toFixed(2);
       });
+
+    // Legend
+    const legendData = Object.entries(SPECIES_INFO);
+    const legendG = svg.append('g').attr('transform', `translate(${margin.left + width + 25}, ${margin.top})`);
+    legendG.append('text').attr('x', 0).attr('y', -2).attr('font-size', '11px').attr('font-weight', '700')
+      .attr('fill', '#475569').text('Species');
+    legendData.forEach(([k,v], i) => {
+      const lg = legendG.append('g').attr('transform', `translate(0, ${16 + i*15})`);
+      lg.append('circle').attr('cx', 5).attr('cy', 0).attr('r', 4.5)
+        .attr('fill', SPECIES_COLORS[k] || SPECIES_COLORS.default);
+      lg.append('text').attr('x', 14).attr('dy', '0.32em')
+        .attr('font-size', '10px').attr('fill', '#334155').text(v);
+    });
 
     currentZoom = 1;
   } catch(e) {
-    container.innerHTML = `<div style="padding:14px;color:#c0392b">Tree render error: ${e.message}</div>`;
+    container.innerHTML = '<div class="empty"><i class="fas fa-exclamation-triangle"></i><div>Render error: '+escapeHtml(e.message)+'</div></div>';
   }
 }
 
@@ -877,70 +688,161 @@ function zoomTree(factor) {
   svg.style.transformOrigin = 'top left';
 }
 
-function resetTree() {
-  const svg = document.querySelector('#tree-container svg');
-  if (!svg) return;
-  currentZoom = 1;
-  svg.style.transform = 'scale(1)';
+function downloadNewick() {
+  if (!currentNewick) return;
+  const blob = new Blob([currentNewick], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = currentOG + '.nwk';
+  a.click();
+  toast('Newick file downloaded', 'success');
 }
 
-// ===== BLAST =====
-function loadBlastFiles() {
-  fetch('/api/blast_files').then(r => r.json()).then(d => {
-    allBlastFiles = d.files;
-    renderBlast(allBlastFiles);
+/* ====================== BLAST ====================== */
+function renderBlastList() {
+  const filter = document.getElementById('blast-search').value.trim().toLowerCase();
+  const sp = document.getElementById('blast-species-filter').value;
+  const list = BLAST_FILES.filter(b => {
+    if (sp && b.s1 !== sp && b.s2 !== sp) return false;
+    if (filter && !(b.f.toLowerCase().includes(filter) || b.s1.toLowerCase().includes(filter) || b.s2.toLowerCase().includes(filter))) return false;
+    return true;
   });
-}
 
-function renderBlast(files) {
-  const list = document.getElementById('blast-list');
-  const filter = (document.getElementById('blast-search').value || '').toLowerCase();
-  const sort = document.getElementById('blast-sort').value;
-
-  let filtered = files.filter(f =>
-    !filter || f.filename.toLowerCase().includes(filter) ||
-    (f.species1 || '').toLowerCase().includes(filter) ||
-    (f.species2 || '').toLowerCase().includes(filter)
-  );
-
-  if (sort === 'size_desc') {
-    filtered.sort((a, b) => b.size_bytes - a.size_bytes);
-  } else {
-    filtered.sort((a, b) => a.filename.localeCompare(b.filename));
-  }
-
-  if (filtered.length === 0) {
-    list.innerHTML = '<div class="empty"><i class="fas fa-inbox"></i><p>No files match</p></div>';
+  const container = document.getElementById('blast-list');
+  if (!list.length) {
+    container.innerHTML = '<div class="empty"><i class="fas fa-inbox"></i><div>No BLAST files match your filter</div></div>';
     return;
   }
 
-  list.innerHTML = filtered.map(f => `
-    <div class="blast-item">
-      <div class="blast-item-info">
-        <div class="blast-item-name">${f.filename}</div>
-        <div class="blast-item-meta">${(f.size_bytes/1024).toFixed(1)} KB · ${f.species1} vs ${f.species2}</div>
+  let html = '<div class="blast-grid">';
+  list.forEach(b => {
+    html += `<div class="blast-card">
+      <div class="blast-info">
+        <div class="blast-name">${escapeHtml(b.f)}</div>
+        <div class="blast-species"><span class="${b.s1} sp-${b.s1}">${SPECIES_INFO[b.s1]||b.s1}</span><span class="arrow">→</span><span class="sp-${b.s2}">${SPECIES_INFO[b.s2]||b.s2}</span></div>
       </div>
-      <button class="blast-download" onclick="downloadBlast('${f.filename}')">
-        <i class="fas fa-download"></i>
-      </button>
-    </div>
-  `).join('');
+      <button class="download-btn" onclick="downloadBlast('${b.f.replace(/'/g,"\\'")}')" title="Download"><i class="fas fa-download"></i></button>
+    </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
 }
 
 function downloadBlast(filename) {
-  window.location.href = `/api/blast_files/download/${filename}`;
+  const a = document.createElement('a');
+  a.href = 'blast_files/' + encodeURIComponent(filename);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('Downloading ' + filename, 'success');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const bs = document.getElementById('blast-search');
-  if (bs) bs.addEventListener('input', () => renderBlast(allBlastFiles));
-  const bso = document.getElementById('blast-sort');
-  if (bso) bso.addEventListener('change', () => renderBlast(allBlastFiles));
-});
+/* ====================== Enrichment ====================== */
+async function doEnrichment() {
+  const raw = document.getElementById('enrich-input').value.trim();
+  if (!raw) { toast('Please enter gene IDs', 'error'); return; }
+  const genes = raw.split(/[\s,;\n\r\t]+/).map(s=>s.trim()).filter(Boolean);
+  if (genes.length > 5000) { toast('Max 5000 gene IDs at a time', 'error'); return; }
+  const out = document.getElementById('enrich-results');
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Looking up '+genes.length+' genes...</div>';
 
-// auto-focus search input
-window.addEventListener('load', () => searchInput.focus());
+  // Make sure all species data is loaded
+  await loadAllGenes();
+
+  // Build lookup: gene_id -> {og, base_og, species}
+  const lookup = new Map();
+  for (const sp of Object.keys(GENE_CACHE)) {
+    for (const g of GENE_CACHE[sp]) {
+      lookup.set(g.g.toLowerCase(), {og: g.o, base: g.b, species: sp});
+    }
+  }
+
+  // Match input
+  const found = [];
+  const missing = [];
+  genes.forEach(g => {
+    const r = lookup.get(g.toLowerCase());
+    if (r) found.push({gene: g, ...r});
+    else missing.push(g);
+  });
+
+  // Group by base_og
+  const ogMap = new Map();
+  found.forEach(f => {
+    if (!ogMap.has(f.base)) ogMap.set(f.base, {og: f.og, base: f.base, genes: []});
+    ogMap.get(f.base).genes.push(f);
+  });
+  const ogList = Array.from(ogMap.values()).sort((a,b) => b.genes.length - a.genes.length);
+
+  // Render
+  let html = '<div class="card">';
+  html += '<div class="enrich-stats">';
+  html += statBox('Submitted', genes.length);
+  html += statBox('Matched', found.length);
+  html += statBox('Orthogroups', ogList.length);
+  html += statBox('Not found', missing.length, missing.length ? 'var(--danger)' : 'var(--muted)');
+  html += '</div>';
+
+  if (ogList.length) {
+    html += '<div style="overflow-x:auto"><table class="enrich-table"><thead><tr>';
+    html += '<th>OG</th><th>Symbol</th><th>Human</th><th>Mouse</th><th>Zebrafish</th><th>Input Genes</th>';
+    html += '</tr></thead><tbody>';
+    ogList.forEach(o => {
+      const sym = SYMBOLS[o.base] || {};
+      const geneList = o.genes.map(g => `<div style="font-family:monospace;font-size:.78rem">${escapeHtml(g.gene)} <span class="sp-${g.species}" style="font-size:.7rem">(${g.species})</span></div>`).join('');
+      html += `<tr>
+        <td><span class="og-link" onclick='openTree("${o.base}", "")'>${escapeHtml(o.og)}</span></td>
+        <td>${sym.symbol ? `<span class="symbol-pill">${escapeHtml(sym.symbol)}</span>` : '—'}</td>
+        <td>${sym.human ? `<span class="human-pill">${escapeHtml(sym.human)}</span>` : '—'}</td>
+        <td>${sym.mouse ? escapeHtml(sym.mouse) : '—'}</td>
+        <td>${sym.zebrafish ? escapeHtml(sym.zebrafish) : '—'}</td>
+        <td>${geneList}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+  } else {
+    html += '<div class="empty"><i class="fas fa-search"></i><div>No input genes were matched. Check the IDs and try again.</div></div>';
+  }
+
+  if (missing.length) {
+    html += '<details style="margin-top:1rem"><summary style="cursor:pointer;color:var(--muted);font-size:.88rem">'+missing.length+' gene(s) not found (click to expand)</summary>';
+    html += '<div style="margin-top:.5rem;padding:.75rem;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-family:monospace;font-size:.78rem;color:#991b1b;max-height:200px;overflow-y:auto">';
+    html += missing.map(g => escapeHtml(g)).join('<br>');
+    html += '</div></details>';
+  }
+  html += '</div>';
+  out.innerHTML = html;
+}
+
+function statBox(label, value, color) {
+  return `<div class="info-tile" style="text-align:center"><div class="info-tile-label">${escapeHtml(label)}</div><div class="info-tile-value" style="color:${color||'var(--ink)'}">${value}</div></div>`;
+}
+
+function loadExample() {
+  document.getElementById('enrich-input').value = `Harore.CG.MTP2014.S750.g04410
+Boschl.Bs1.g59
+KY21.Chr1.362
+CioIn2.Chr1.g12345`;
+}
+
+/* ====================== Helpers ====================== */
+function escapeHtml(s) {
+  return String(s==null?'':s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+let toastTimer;
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className = 'toast'; }, 2500);
+}
 </script>
+
 </body>
 </html>
 
